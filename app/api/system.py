@@ -4,6 +4,9 @@ Models & Audit API Router
 Endpoints for model metadata, health, and audit log retrieval.
 """
 
+import datetime
+import time
+
 from fastapi import APIRouter, Depends, Query
 
 from app.core.config import get_settings
@@ -11,8 +14,7 @@ from app.core.logging import get_logger
 from app.models.schemas import HealthResponse, ModelInfo
 from app.services.audit_service import AuditService, get_audit_service
 from app.services.detection_service import DetectionService, get_detection_service
-import time
-import datetime
+
 
 logger = get_logger(__name__)
 settings = get_settings()

@@ -9,16 +9,18 @@ on:
 env:
   PYTHON_VERSION: "3.10"
   IMAGE_NAME: smart-inspection-vision
+  # CPU wheels keep the runner and the image small
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
 
 jobs:
   lint-and-test:
     name: Lint & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -42,9 +44,9 @@ jobs:
           SECRET_KEY: test-secret-key-32-characters-long
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         with:
-          file: coverage.xml
+          files: coverage.xml
 
   build-docker:
     name: Build Docker Image
@@ -52,12 +54,13 @@ jobs:
     needs: lint-and-test
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build image
         run: |
           docker build \
             -f deployment/docker/Dockerfile \
+            --build-arg PIP_EXTRA_INDEX_URL \
             -t ${{ env.IMAGE_NAME }}:${{ github.sha }} \
             -t ${{ env.IMAGE_NAME }}:latest \
             .
@@ -68,6 +71,9 @@ jobs:
             -e ENVIRONMENT=development \
             -e SECRET_KEY=test-secret-key-32-characters-long \
             ${{ env.IMAGE_NAME }}:latest
-          sleep 10
-          curl --fail http://localhost:8000/api/v1/health
+          for i in $(seq 1 40); do
+            curl --silent --fail http://localhost:8000/api/v1/health && ok=1 && break
+            sleep 3
+          done
+          if [ -z "$ok" ]; then docker logs test-api; exit 1; fi
           docker stop test-api

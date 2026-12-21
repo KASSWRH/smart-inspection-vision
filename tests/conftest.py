@@ -2,7 +2,6 @@
 
 import os
 
-import pytest
 
 # Set test environment before any app imports
 os.environ.setdefault("ENVIRONMENT", "development")

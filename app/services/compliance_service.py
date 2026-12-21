@@ -9,18 +9,17 @@ import time
 from typing import Any, Dict, List, Tuple
 from uuid import uuid4
 
-import numpy as np
-
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.schemas import (
+    STATUS_AR,
     ComplianceResponse,
     ComplianceRule,
     Detection,
     InspectionStatus,
     SeverityLevel,
-    STATUS_AR,
 )
+
 
 logger = get_logger(__name__)
 settings = get_settings()

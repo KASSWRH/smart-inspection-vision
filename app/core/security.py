@@ -13,6 +13,7 @@ from passlib.context import CryptContext
 from app.core.config import get_settings
 from app.core.logging import get_logger
 
+
 settings = get_settings()
 logger = get_logger(__name__)
 

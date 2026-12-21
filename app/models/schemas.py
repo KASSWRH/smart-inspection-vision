@@ -29,6 +29,7 @@ SEVERITY_AR = {
     SeverityLevel.CRITICAL: "حرج",
 }
 
+
 class InspectionStatus(str, Enum):
     COMPLIANT = "compliant"
     NON_COMPLIANT = "non_compliant"

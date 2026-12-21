@@ -5,14 +5,14 @@ Uses FastAPI TestClient with mocked detection service.
 """
 
 import io
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models.schemas import DetectionResponse, SeverityLevel
+from app.models.schemas import DetectionResponse
 from app.services.detection_service import get_detection_service
 
 

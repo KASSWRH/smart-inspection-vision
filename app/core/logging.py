@@ -5,18 +5,25 @@ Structured logging with Loguru. Supports JSON format in production
 and colored console output in development.
 """
 
+from __future__ import annotations
+
 import json
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from loguru import logger
 
 from app.core.config import get_settings
 
+
+if TYPE_CHECKING:
+    import loguru
+
 settings = get_settings()
 
 
-def _json_sink(message: "loguru.Message") -> None:  # type: ignore[name-defined]
+def _json_sink(message: loguru.Message) -> None:
     """Custom sink that writes structured JSON logs."""
     record = message.record
     log_entry = {
@@ -74,6 +81,6 @@ def setup_logging() -> None:
     )
 
 
-def get_logger(name: str) -> "loguru.Logger":  # type: ignore[name-defined]
+def get_logger(name: str) -> loguru.Logger:
     """Return a named logger bound to a specific module."""
     return logger.bind(name=name)

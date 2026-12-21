@@ -3,12 +3,14 @@ Unit Tests — Detection & Compliance Services
 ============================================
 """
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
-from app.models.schemas import BoundingBox, Detection, SeverityLevel, SEVERITY_AR
+from app.models.schemas import SEVERITY_AR, BoundingBox, Detection, SeverityLevel
 from app.services.compliance_service import ComplianceService
-from app.services.detection_service import decode_image, image_sha256
+from app.services.detection_service import DetectionService, decode_image, image_sha256
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -136,3 +138,32 @@ class TestComplianceService:
         det = make_detection(class_id=2, severity=SeverityLevel.MEDIUM)  # Missing sign (weight=0.20)
         result = self.svc.evaluate([det], model_version="test-v1")
         assert result.overall_score >= 60.0
+
+
+# ── Class Mapping Tests ───────────────────────────────────────────────────────
+
+class TestClassMapping:
+    def _service(self, demo: bool) -> DetectionService:
+        svc = DetectionService()
+        svc._is_demo = demo
+        svc._model = SimpleNamespace(names={0: "person", 56: "chair"})
+        return svc
+
+    def test_demo_person_is_not_a_violation(self):
+        class_id, reg = self._service(demo=True)._resolve_class(0)
+        assert class_id == 4
+        assert reg["name"] == "Person"
+        assert reg["is_violation"] is False
+
+    def test_demo_model_never_reports_violations(self):
+        svc = self._service(demo=True)
+        assert not any(svc._resolve_class(i)[1]["is_violation"] for i in range(80))
+
+    def test_demo_unmapped_class_keeps_its_own_name(self):
+        assert self._service(demo=True)._resolve_class(56)[1]["name"] == "chair"
+
+    def test_custom_model_uses_the_registry(self):
+        class_id, reg = self._service(demo=False)._resolve_class(1)
+        assert class_id == 1
+        assert reg["name"] == "Blocked Exit"
+        assert reg["is_violation"] is True

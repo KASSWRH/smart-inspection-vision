@@ -16,14 +16,15 @@ from skimage.metrics import structural_similarity as ssim
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.schemas import (
+    SEVERITY_AR,
     BoundingBox,
     ChangeRegion,
     ComparisonResponse,
     Detection,
-    SEVERITY_AR,
     SeverityLevel,
 )
 from app.services.detection_service import DetectionService
+
 
 logger = get_logger(__name__)
 settings = get_settings()

@@ -11,16 +11,17 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
-from app.models.schemas import ComplianceResponse, ComparisonResponse, DetectionResponse
+from app.models.schemas import ComparisonResponse, ComplianceResponse, DetectionResponse
 from app.services.audit_service import AuditService, get_audit_service
-from app.services.compliance_service import ComplianceService
 from app.services.comparison_service import ComparisonService
+from app.services.compliance_service import ComplianceService
 from app.services.detection_service import (
     DetectionService,
     decode_image,
     get_detection_service,
     image_sha256,
 )
+
 
 logger = get_logger(__name__)
 settings = get_settings()

@@ -15,17 +15,17 @@ from uuid import uuid4
 import cv2
 import numpy as np
 import torch
-from PIL import Image
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.schemas import (
+    SEVERITY_AR,
     BoundingBox,
     Detection,
     DetectionResponse,
-    SEVERITY_AR,
     SeverityLevel,
 )
+
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -85,6 +85,10 @@ VIOLATION_REGISTRY: dict[int, dict] = {
     },
 }
 
+# The pretrained YOLOv8n fallback is trained on COCO, not on inspection data.
+# Only these COCO classes have a counterpart above; none of them is a violation.
+COCO_TO_REGISTRY: dict[int, int] = {0: 4, 1: 5, 2: 5, 3: 5, 5: 5, 7: 5}
+
 
 class DetectionService:
     """
@@ -102,6 +106,7 @@ class DetectionService:
         self._model_version: str = "unloaded"
         self._loaded_at = None
         self._device: str = "cpu"
+        self._is_demo: bool = False
 
     # ── Model Lifecycle ───────────────────────────────────────────────────────
 
@@ -111,7 +116,8 @@ class DetectionService:
 
         path = model_path or settings.DETECTION_MODEL_PATH
 
-        if path.exists():
+        self._is_demo = not path.exists()
+        if not self._is_demo:
             logger.info("Loading custom model", path=str(path))
             self._model = YOLO(str(path))
         else:
@@ -221,18 +227,8 @@ class DetectionService:
             if result.boxes is None:
                 continue
             for box in result.boxes:
-                class_id = int(box.cls[0].item())
+                class_id, reg = self._resolve_class(int(box.cls[0].item()))
                 conf = float(box.conf[0].item())
-
-                # Map to our registry; fall back gracefully for unknown classes
-                reg = VIOLATION_REGISTRY.get(class_id % len(VIOLATION_REGISTRY), {
-                    "name": f"class_{class_id}",
-                    "name_ar": f"فئة_{class_id}",
-                    "severity": SeverityLevel.LOW,
-                    "is_violation": False,
-                    "description": "Unknown class detected.",
-                    "description_ar": "فئة غير معروفة.",
-                })
 
                 x1, y1, x2, y2 = box.xyxyn[0].tolist()  # normalized coords
 
@@ -252,6 +248,21 @@ class DetectionService:
                 detections.append(det)
 
         return detections
+
+    def _resolve_class(self, raw_id: int) -> Tuple[int, dict]:
+        """Map a model class to the registry. Unknown classes are never violations."""
+        class_id = COCO_TO_REGISTRY.get(raw_id) if self._is_demo else raw_id
+        if class_id in VIOLATION_REGISTRY:
+            return class_id, VIOLATION_REGISTRY[class_id]
+        names = getattr(self._model, "names", None) or {}
+        return len(VIOLATION_REGISTRY) + raw_id, {
+            "name": names.get(raw_id, f"class_{raw_id}"),
+            "name_ar": f"فئة_{raw_id}",
+            "severity": SeverityLevel.LOW,
+            "is_violation": False,
+            "description": "Class outside the inspection registry.",
+            "description_ar": "فئة خارج سجل الفحص.",
+        }
 
     # ── Annotation ────────────────────────────────────────────────────────────
 

@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.logging import get_logger, setup_logging
 from app.services.detection_service import get_detection_service
 
+
 setup_logging()
 logger = get_logger(__name__)
 settings = get_settings()
