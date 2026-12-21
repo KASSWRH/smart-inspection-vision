@@ -18,13 +18,7 @@ import torch
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
-from app.models.schemas import (
-    SEVERITY_AR,
-    BoundingBox,
-    Detection,
-    DetectionResponse,
-    SeverityLevel,
-)
+from app.models.schemas import SEVERITY_AR, BoundingBox, Detection, DetectionResponse, SeverityLevel
 
 
 logger = get_logger(__name__)
