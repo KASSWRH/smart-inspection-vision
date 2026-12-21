@@ -40,7 +40,7 @@ passlib[bcrypt]==1.7.4
 
 # --- Logging & Monitoring ---
 loguru==0.7.2
-prometheus-fastapi-instrumentator==6.1.0
+prometheus-fastapi-instrumentator>=8.1.0  # 8.1+ supports FastAPI 0.137+ routers
 
 # --- Testing ---
 pytest==8.1.1
